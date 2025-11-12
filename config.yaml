@@ -1,0 +1,101 @@
+# Cấu hình cho KaraSub
+
+# OCR Settings
+ocr:
+  # Engine: paddleocr (khuyến nghị, hỗ trợ tốt tiếng Việt), vietocr (optional)
+  engine: "paddleocr"  # paddleocr, vietocr
+  
+  # Ngôn ngữ
+  lang: "vi"  # vi (Việt), ch (Trung), en (Anh)
+  # PaddleOCR: vi = vietnamese, ch = chinese, en = english
+  # VietOCR: chỉ hỗ trợ tiếng Việt
+  
+  use_gpu: true
+  conf_threshold: 50  # Ngưỡng confidence (0-100)
+  det_model_dir: null  # null = tự động tải
+  rec_model_dir: null
+  
+  # Text Post-processing (đặc biệt quan trọng cho tiếng Việt)
+  normalize_vietnamese: true  # Chuẩn hóa ký tự tiếng Việt
+  remove_extra_spaces: true   # Xóa khoảng trắng thừa
+  fix_common_errors: true     # Sửa lỗi OCR phổ biến
+  
+  # VietOCR config (chỉ dùng khi engine = "vietocr")
+  vietocr_config: null  # Custom config dict cho VietOCR
+
+# Video Processing
+video:
+  fps: null  # null = tự động detect từ video
+  target_fps: 30  # FPS mục tiêu khi extract frames (25-30 khuyến nghị)
+  frames_to_skip: 0  # Số frame bỏ qua (0 = lấy tất cả, chỉ dùng khi target_fps = null)
+  
+  # Text Region Detection
+  text_region_method: "auto"  # auto, fixed, bottom, ocr
+  # auto: Tự động detect (dùng heuristics hoặc OCR)
+  # fixed: Dùng crop_region cố định từ config
+  # bottom: Lấy phần dưới của frame (mặc định cho karaoke VN)
+  # ocr: Dùng OCR để detect vùng chữ (cho chữ di chuyển)
+  
+  crop_region: null  # [x, y, width, height] - chỉ dùng khi text_region_method = "fixed"
+  bottom_region_percent: 30  # Phần trăm phần dưới (khi method = "bottom")
+  text_region_padding: 20  # Padding khi detect vùng chữ (pixels)
+
+# Color Tracking
+color_tracking:
+  # Màu chữ mặc định (chưa highlight) - RGB format
+  default_color: [255, 255, 255]  # RGB: trắng
+  # Màu chữ khi highlight (đang hát) - RGB format
+  highlight_color: [0, 255, 255]  # RGB: cyan (có thể là xanh, vàng, đỏ tùy video)
+  
+  # Sử dụng HSV color space (khuyến nghị: true)
+  use_hsv: true  # Sử dụng HSV thay vì RGB để tracking chính xác hơn
+  use_box_average: true  # Tính màu trung bình trong bounding box thay vì điểm đơn
+  
+  # Ngưỡng trong HSV space
+  hue_threshold: 15  # Độ lệch Hue cho phép (0-90, nhỏ hơn = chính xác hơn)
+  saturation_threshold: 50  # Min saturation để xác định highlight (0-255)
+  value_threshold: 100  # Min brightness để xác định highlight (0-255)
+  
+  # Ngưỡng trong RGB (fallback khi use_hsv = false)
+  color_threshold: 30  # Ngưỡng trong RGB space (0-255)
+  
+  # Số frame tối thiểu để xác nhận thay đổi màu
+  min_frames_for_change: 2
+
+# Timestamp Detection
+timestamp:
+  # Sử dụng color transitions để xác định timestamp (khuyến nghị: true)
+  use_color_transitions: true  # Dựa trên sự thay đổi màu liên tục giữa các frame
+  smooth_transitions: true  # Làm mượt timestamps để tránh nhảy nhót
+  
+  # Khoảng thời gian tối thiểu cho mỗi chữ (giây)
+  min_char_duration: 0.1
+  # Khoảng thời gian tối đa cho mỗi chữ (giây)
+  max_char_duration: 2.0
+  # Độ mượt khi merge timestamp gần nhau (giây)
+  merge_threshold: 0.05
+  # Số frame tối thiểu highlight để xác nhận timestamp
+  min_highlight_frames: 2
+
+# ASS Output
+ass:
+  # Style mặc định
+  style_name: "Karaoke"
+  font_name: "Arial"
+  font_size: 24
+  primary_color: "&H00FFFFFF"  # Trắng (BGR format)
+  secondary_color: "&H0000FFFF"  # Cyan (BGR format)
+  outline_color: "&H00000000"  # Đen
+  shadow_color: "&H80000000"  # Đen với alpha
+  bold: true
+  outline: 2
+  shadow: 1
+  alignment: 2  # Bottom center
+  margin_v: 30
+
+# Performance
+performance:
+  batch_size: 1  # Số frame xử lý cùng lúc
+  num_workers: 0  # Số thread (0 = single thread)
+  use_cache: true  # Cache kết quả OCR
+

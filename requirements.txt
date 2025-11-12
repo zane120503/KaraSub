@@ -1,0 +1,31 @@
+# Core dependencies
+opencv-python>=4.6.0
+opencv-contrib-python>=4.6.0
+numpy>=1.23.0,<2.0.0
+Pillow>=10.0.0
+
+# OCR Engine
+paddlepaddle-gpu>=2.6.0
+paddleocr>=2.7.0
+
+# VietOCR (optional, for Vietnamese)
+# Uncomment to use VietOCR:
+# vietocr>=0.3.0
+# torch>=1.9.0
+# torchvision>=0.10.0
+
+# Video processing
+ffmpeg-python>=0.2.0
+
+# Utilities
+tqdm>=4.65.0
+pyyaml>=6.0
+click>=8.1.0
+
+# Color analysis
+scikit-image>=0.20.0
+scipy>=1.10.0
+
+# ASS file generation
+pysrt>=1.1.2
+

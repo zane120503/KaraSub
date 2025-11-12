@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Output files
+output/*.ass
+output/*.srt
+output/*.txt
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config (nếu có sensitive data)
+# config.local.yaml
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Video files (quá lớn)
+examples/*.mp4
+examples/*.avi
+examples/*.mkv
+
