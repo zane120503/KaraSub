@@ -2,32 +2,65 @@
 
 # OCR Settings
 ocr:
-  # Engine: paddleocr (khuyến nghị, hỗ trợ tốt tiếng Việt), vietocr (optional)
-  engine: "paddleocr"  # paddleocr, vietocr
+  # Engine: paddleocr (khuyến nghị cho pipeline mode), vietocr (optional), easyocr (optional), google_vision (optional), gemini (optional)
+  # Lưu ý: Pipeline mode sẽ tự động dùng PaddleOCR bất kể engine được set là gì
+  engine: "paddleocr"  # paddleocr, vietocr, easyocr, google_vision, gemini
   
   # Ngôn ngữ
   lang: "vi"  # vi (Việt), ch (Trung), en (Anh)
-  # PaddleOCR: vi = vietnamese, ch = chinese, en = english
+  # PaddleOCR: vi sẽ dùng "en" model (PaddleOCR không có model riêng cho tiếng Việt)
+  # Nếu gặp lỗi khởi tạo, thử:
+  #   1. Đổi sang lang: "ch" (tiếng Trung - được hỗ trợ tốt nhất)
+  #   2. Hoặc để lang: null (không chỉ định, dùng mặc định)
   # VietOCR: chỉ hỗ trợ tiếng Việt
+  ocr_version: null  # PaddleOCR version (ví dụ: "PP-OCRv4", "PP-OCRv3", "PP-OCRv2")
+  # null = tự động thử nhiều cách. Nếu gặp lỗi, thử chỉ định cụ thể: ocr_version: "PP-OCRv4"
   
-  use_gpu: true
-  conf_threshold: 50  # Ngưỡng confidence (0-100)
+  use_gpu: false  # Chỉ áp dụng cho PaddleOCR/EasyOCR/VietOCR (chạy local), không áp dụng cho Gemini/Google Vision (API-based)
+  # Tạm thời tắt GPU do lỗi CUDNN. Nếu GPU hoạt động, đổi về true
+  conf_threshold: 50  # Ngưỡng confidence (0-100) - chỉ áp dụng cho OCR engines trả về confidence score
   det_model_dir: null  # null = tự động tải
-  rec_model_dir: null
+  rec_model_dir: null  # null = tự động tải, hoặc đường dẫn đến custom model đã train
+  # Ví dụ: rec_model_dir: "./inference/rec_vi_custom"  # Model đã train cho tiếng Việt
   
   # Text Post-processing (đặc biệt quan trọng cho tiếng Việt)
   normalize_vietnamese: true  # Chuẩn hóa ký tự tiếng Việt
   remove_extra_spaces: true   # Xóa khoảng trắng thừa
   fix_common_errors: true     # Sửa lỗi OCR phổ biến
   
+  # Deduplication (loại bỏ text trùng lặp)
+  enable_deduplication: true  # Bật tính năng loại bỏ text trùng lặp
+  dedup_similarity_threshold: 0.90  # Ngưỡng similarity để coi là trùng lặp (0-1)
+  # 0.90 = 90% giống nhau sẽ bị loại bỏ (giảm từ 0.95 để loại bỏ nhiều frame trùng lặp hơn)
+  # CHỈ GIỮ LẠI 1 FRAME duy nhất (frame đầu tiên) cho mỗi đoạn text trùng lặp
+  # Frame được giữ lại sẽ có metadata về segment để timestamp detector biết độ dài segment
+  # Xử lý nhiều dòng: So sánh từng dòng riêng biệt để tránh lặp dòng
+  
   # VietOCR config (chỉ dùng khi engine = "vietocr")
   vietocr_config: null  # Custom config dict cho VietOCR
+  
+  # Google Cloud Vision config (chỉ dùng khi engine = "google_vision")
+  google_credentials_path: null  # Đường dẫn đến file credentials JSON, hoặc null để dùng GOOGLE_APPLICATION_CREDENTIALS
+  google_batch_size: 16  # Số frames xử lý mỗi batch (tối đa 16 cho Google Vision API)
+  
+  # Google Gemini API config (chỉ dùng khi engine = "gemini")
+  gemini_api_key: null  # API key từ https://aistudio.google.com/app/apikey, hoặc null để dùng GEMINI_API_KEY env var (từ file .env)
+  gemini_model: "gemini-pro"  # gemini-pro (ổn định), gemini-1.5-flash (nhanh, cần API mới), hoặc gemini-1.5-pro (chính xác hơn)
+  gemini_ocr_prompt: null  # Prompt tùy chỉnh cho OCR, hoặc null để dùng prompt mặc định
+  gemini_batch_size: 1  # Số frames xử lý mỗi batch (khuyến nghị: 1 cho free tier, 2-4 cho paid tier)
+  gemini_rate_limit_delay: 12.0  # Delay tối thiểu giữa các requests (giây). Free tier: 12s (5 req/min), Paid: có thể thấp hơn
 
 # Video Processing
 video:
   fps: null  # null = tự động detect từ video
-  target_fps: 30  # FPS mục tiêu khi extract frames (25-30 khuyến nghị)
+  target_fps: 15  # FPS mục tiêu khi extract frames (giảm xuống 15 để tránh out of memory)
   frames_to_skip: 0  # Số frame bỏ qua (0 = lấy tất cả, chỉ dùng khi target_fps = null)
+  
+  # Memory optimization (tránh out of memory)
+  max_width: null  # Giới hạn chiều rộng tối đa (pixels), null = không giới hạn
+  max_height: null  # Giới hạn chiều cao tối đa (pixels), null = không giới hạn
+  resize_ratio: 0.5  # Tỷ lệ resize (0-1), 0.5 = giảm 50% kích thước để tránh out of memory
+  # Đã giảm mạnh: target_fps=15, resize_ratio=0.5 để xử lý video lớn
   
   # Text Region Detection
   text_region_method: "auto"  # auto, fixed, bottom, ocr
@@ -46,12 +79,14 @@ color_tracking:
   default_color: [255, 255, 255]  # RGB: trắng
   # Màu chữ khi highlight (đang hát) - RGB format
   highlight_color: [0, 255, 255]  # RGB: cyan (có thể là xanh, vàng, đỏ tùy video)
+  # Có thể thêm nhiều màu highlight (chưa hỗ trợ, sẽ cải thiện sau)
+  # highlight_colors: [[0, 255, 255], [255, 255, 0], [255, 0, 0]]  # Nhiều màu
   
   # Sử dụng HSV color space (khuyến nghị: true)
   use_hsv: true  # Sử dụng HSV thay vì RGB để tracking chính xác hơn
   use_box_average: true  # Tính màu trung bình trong bounding box thay vì điểm đơn
   
-  # Ngưỡng trong HSV space
+  # Ngưỡng trong HSV space (đã được cải thiện với adaptive threshold)
   hue_threshold: 15  # Độ lệch Hue cho phép (0-90, nhỏ hơn = chính xác hơn)
   saturation_threshold: 50  # Min saturation để xác định highlight (0-255)
   value_threshold: 100  # Min brightness để xác định highlight (0-255)
@@ -61,25 +96,50 @@ color_tracking:
   
   # Số frame tối thiểu để xác nhận thay đổi màu
   min_frames_for_change: 2
+  
+  # Smoothing (làm mượt highlight detection)
+  enable_smoothing: true  # Bật smoothing để tránh nhảy nhót
+  smoothing_confirm_frames: 2  # Số frame cần xác nhận để thay đổi trạng thái
+
+  # Debug crop ảnh vùng chữ
+  debug_save_crops: true       # Bật lưu ảnh crop
+  debug_max_crops: 5           # Số ảnh tối đa cần lưu
+  debug_crop_dir: "output/debug_crops"  # Thư mục lưu ảnh crop
+  # Ngưỡng active/complete cho crop tuần tự dòng
+  line_active_threshold: 0.3          # >=30% ký tự highlight → dòng đang hát
+  line_complete_threshold: 0.9        # >=90% ký tự highlight → coi dòng đã hoàn tất
+  line_complete_confirm_frames: 2     # số frame cần xác nhận hoàn tất dòng
 
 # Timestamp Detection
 timestamp:
+  # Chế độ timestamp: "char" (từng ký tự) hoặc "word" (từng từ)
+  timestamp_mode: "word"  # "char" hoặc "word" - word = timestamp theo từng từ
+  
   # Sử dụng color transitions để xác định timestamp (khuyến nghị: true)
   use_color_transitions: true  # Dựa trên sự thay đổi màu liên tục giữa các frame
   smooth_transitions: true  # Làm mượt timestamps để tránh nhảy nhót
   
-  # Khoảng thời gian tối thiểu cho mỗi chữ (giây)
+  # Khoảng thời gian tối thiểu cho mỗi chữ/từ (giây)
   min_char_duration: 0.1
-  # Khoảng thời gian tối đa cho mỗi chữ (giây)
+  # Khoảng thời gian tối đa cho mỗi chữ/từ (giây)
   max_char_duration: 2.0
   # Độ mượt khi merge timestamp gần nhau (giây)
   merge_threshold: 0.05
   # Số frame tối thiểu highlight để xác nhận timestamp
   min_highlight_frames: 2
+  
+  # Cải thiện: Interpolation để timestamp chính xác hơn
+  use_interpolation: true  # Sử dụng interpolation để tìm start/end chính xác hơn
+  interpolation_lookahead: 1  # Số frame trước/sau để kiểm tra khi interpolation
+  
+  # Merge segments (xử lý 30 FPS có nhiều frame trùng lặp)
+  merge_segments: true  # Merge các segment có text giống nhau nếu gần nhau
+  segment_merge_similarity: 0.95  # Ngưỡng similarity để merge segments (0-1)
+  segment_merge_max_gap: 5  # Khoảng cách tối đa (số frame) để merge segments
 
 # ASS Output
 ass:
-  # Style mặc định
+  # Style mặc định (fallback khi không có nhiều dòng)
   style_name: "Karaoke"
   font_name: "Arial"
   font_size: 24
@@ -92,6 +152,60 @@ ass:
   shadow: 1
   alignment: 2  # Bottom center
   margin_v: 30
+  
+  # Styles cho dòng trên/dưới (giống file mẫu)
+  use_multiline_styles: true  # Bật để tách dòng trên/dưới
+  style_top_name: "Dòng trên"
+  style_top_font: "UTM Alexander Icon"
+  style_top_size: 75
+  style_top_primary_color: "&H000000FF"  # Đỏ (BGR format)
+  style_top_secondary_color: "&H00FFFFFF"  # Trắng
+  style_top_outline_color: "&H24000000"  # Đen nhạt
+  style_top_bold: true
+  style_top_outline: 1
+  style_top_shadow: 0.5
+  style_top_alignment: 1  # Top center
+  style_top_margin_l: 200
+  style_top_margin_r: 0
+  style_top_margin_v: 150
+  
+  style_bottom_name: "Dòng dưới"
+  style_bottom_font: "UTM Alexander Icon"
+  style_bottom_size: 75
+  style_bottom_primary_color: "&H000000FF"  # Đỏ (BGR format)
+  style_bottom_secondary_color: "&H00FFFFFF"  # Trắng
+  style_bottom_outline_color: "&H00000000"  # Đen
+  style_bottom_bold: true
+  style_bottom_outline: 1
+  style_bottom_shadow: 0.5
+  style_bottom_alignment: 3  # Bottom center
+  style_bottom_margin_l: 0
+  style_bottom_margin_r: 200
+  style_bottom_margin_v: 70
+  
+  # Dialogue splitting options
+  max_gap_seconds: 0.5  # Gap > 0.5s giữa các từ thì tách dialogue mới
+  max_words_per_line: 15  # Tối đa 15 từ mỗi dialogue line
+  max_duration_seconds: 10.0  # Tối đa 10 giây mỗi dialogue line
+
+# Lyrics Correction (Sửa lỗi chính tả dựa trên file lyrics)
+lyrics_correction:
+  enabled: true  # Bật/tắt tính năng sửa lỗi chính tả
+  lyrics_file: "lyrics/lyrics_bong_hoa_dep_nhat.txt"  # Đường dẫn file lyrics (.txt) - có thể override bằng --lyrics
+  similarity_threshold: 0.7  # Ngưỡng similarity để match từ (0-1)
+  context_window: 5  # Số từ xung quanh để xem xét khi sửa lỗi
+
+# Pipeline Mode Settings (cho chế độ Pipeline: PaddleOCR -> Gemini -> ASS)
+pipeline:
+  # Bước 1: PaddleOCR tạo raw_log.json
+  use_color_tracking: true  # Bật color tracking để có word-level timing (words_timing)
+  target_fps: 2.5  # FPS mục tiêu khi OCR (2-3 hình/giây, đủ để bắt được chữ)
+  
+  # Bước 2: Gemini xử lý raw_log.json (chỉ khi chạy toàn bộ pipeline)
+  # Sử dụng cấu hình gemini ở trên (gemini_api_key, gemini_model, etc.)
+  
+  # Bước 3: Convert JSON sang ASS
+  # Sử dụng cấu hình ass ở trên
 
 # Performance
 performance:
@@ -99,3 +213,11 @@ performance:
   num_workers: 0  # Số thread (0 = single thread)
   use_cache: true  # Cache kết quả OCR
 
+# WhisperX (Audio -> word-level subtitles)
+whisperx:
+  model_name: "medium"     # base / small / medium / large-v2 ...
+  language: "auto"         # "auto" = tự phát hiện, hoặc "vi", "en", ...
+  device: "auto"           # auto / cuda / cpu
+  diarization: false        # Nhận diện người nói (bật cho podcast/talkshow; nhạc thường để false)
+  batch_size: 16            # Batch size cho faster-whisper
+  compute_type: "int8"     # CPU: int8, GPU: float16

@@ -96,11 +96,42 @@ class TextRegionDetector:
                 # PaddleOCR có thể chỉ chạy detection
                 ocr_result = ocr_engine.ocr.ocr(frame, cls=False, det=True, rec=False)
                 
-                if ocr_result and ocr_result[0]:
-                    for line in ocr_result[0]:
-                        if line and len(line) > 0:
-                            box = line[0]  # [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
-                            all_boxes.append(box)
+                # Kiểm tra kết quả OCR an toàn với numpy array
+                if ocr_result is not None and len(ocr_result) > 0:
+                    result_data = ocr_result[0]
+                    if result_data is not None and len(result_data) > 0:
+                        for line in result_data:
+                            # Kiểm tra line là list/array và có phần tử
+                            if line is not None:
+                                # Convert numpy array thành list nếu cần
+                                if isinstance(line, np.ndarray):
+                                    line = line.tolist()
+                                if isinstance(line, (list, tuple)) and len(line) > 0:
+                                    try:
+                                        box = line[0]  # [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
+                                        # Convert numpy array thành list nếu cần
+                                        if isinstance(box, np.ndarray):
+                                            box = box.tolist()
+                                        
+                                        # Kiểm tra box có phải là list/tuple và có ít nhất 4 điểm không
+                                        # KHÔNG dùng "if box is not None" vì có thể gây lỗi với numpy array
+                                        if isinstance(box, (list, tuple)):
+                                            box_len = len(box)
+                                            if box_len >= 4:
+                                                # Convert tất cả points trong box thành list nếu cần
+                                                box_list = []
+                                                for point in box:
+                                                    if isinstance(point, np.ndarray):
+                                                        box_list.append(point.tolist())
+                                                    elif isinstance(point, (list, tuple)):
+                                                        box_list.append(list(point))
+                                                    else:
+                                                        box_list.append(point)
+                                                all_boxes.append(box_list)
+                                    except (TypeError, ValueError, IndexError, AttributeError) as e:
+                                        # Bỏ qua nếu không thể xử lý box
+                                        logger.debug(f"Failed to process box: {e}")
+                                        continue
             except Exception as e:
                 logger.warning(f"OCR detection failed for frame: {e}")
                 continue
@@ -114,9 +145,21 @@ class TextRegionDetector:
         all_y = []
         
         for box in all_boxes:
+            # Đảm bảo box là list/tuple
+            if isinstance(box, np.ndarray):
+                box = box.tolist()
+            
             for point in box:
-                all_x.append(point[0])
-                all_y.append(point[1])
+                # Đảm bảo point là list/tuple
+                if isinstance(point, np.ndarray):
+                    point = point.tolist()
+                
+                if isinstance(point, (list, tuple)) and len(point) >= 2:
+                    try:
+                        all_x.append(float(point[0]))
+                        all_y.append(float(point[1]))
+                    except (ValueError, TypeError, IndexError):
+                        continue
         
         if not all_x or not all_y:
             return self._get_bottom_region(frames)

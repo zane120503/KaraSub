@@ -36,30 +36,52 @@ pip install -r requirements.txt
 
 ## Sử dụng
 
-### Tạo file ASS (karaoke highlight)
+### 🖥️ Sử Dụng GUI (Khuyến Nghị)
+
+Cách đơn giản nhất để sử dụng KaraSub:
+
+**Windows:**
+```cmd
+run_gui.bat
+```
+
+**Hoặc chạy trực tiếp:**
+```cmd
+python gui.py
+```
+
+Xem [Hướng Dẫn Sử Dụng GUI](GUI_GUIDE.md) để biết chi tiết.
+
+### 💻 Sử Dụng Command Line
+
+#### Tạo file ASS (karaoke highlight)
 
 ```bash
 python main.py --input video.mp4 --output subtitle.ass --format ass
 ```
 
-### Tạo file LRC
+#### Tạo file LRC
 
 ```bash
 python main.py --input video.mp4 --output subtitle.lrc --format lrc
 ```
 
-### Tạo cả hai format
+#### Tạo cả hai format
 
 ```bash
 python main.py --input video.mp4 --output subtitle --format both
 ```
 
-### Tham số
+#### Tham số
 
 - `--input, -i`: Đường dẫn file video (bắt buộc)
 - `--output, -o`: Đường dẫn file output (mặc định: `output.ass`)
 - `--format`: Format output - `ass`, `lrc`, hoặc `both` (mặc định: `ass`)
 - `--config, -c`: Đường dẫn file config (mặc định: `config.yaml`)
+- `--lyrics, -l`: Đường dẫn file lyrics để sửa lỗi chính tả (tùy chọn)
+- `--lang`: Ngôn ngữ OCR (vi, en, ch)
+- `--gpu`: Sử dụng GPU
+- `--no-gpu`: Không sử dụng GPU
 
 ## Cấu trúc dự án
 

@@ -77,27 +77,62 @@ class VideoProcessor:
             else:
                 logger.info(f"Extracting every {frame_interval} frames")
 
-        # Extract frames
+        # Extract frames với xử lý memory-safe
         frames = []
         frame_num = 0
         
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                break
+        # Tùy chọn resize để giảm memory (nếu video quá lớn)
+        max_width = self.video_config.get("max_width", None)
+        max_height = self.video_config.get("max_height", None)
+        resize_ratio = self.video_config.get("resize_ratio", None)
+        
+        # Tính toán resize nếu cần
+        target_width = self.width
+        target_height = self.height
+        if resize_ratio and 0 < resize_ratio < 1:
+            target_width = int(self.width * resize_ratio)
+            target_height = int(self.height * resize_ratio)
+            logger.info(f"Resizing frames: {self.width}x{self.height} -> {target_width}x{target_height}")
+        elif max_width and self.width > max_width:
+            scale = max_width / self.width
+            target_width = max_width
+            target_height = int(self.height * scale)
+            logger.info(f"Resizing frames: {self.width}x{self.height} -> {target_width}x{target_height}")
+        elif max_height and self.height > max_height:
+            scale = max_height / self.height
+            target_width = int(self.width * scale)
+            target_height = max_height
+            logger.info(f"Resizing frames: {self.width}x{self.height} -> {target_width}x{target_height}")
+        
+        try:
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
 
-            # Lấy frame theo interval
-            if frame_num % frame_interval == 0:
-                timestamp = frame_num / self.fps
-                frames.append({
-                    "frame_num": frame_num,
-                    "timestamp": timestamp,
-                    "image": frame.copy()
-                })
+                # Lấy frame theo interval
+                if frame_num % frame_interval == 0:
+                    # Resize nếu cần để giảm memory
+                    if target_width != self.width or target_height != self.height:
+                        frame = cv2.resize(frame, (target_width, target_height), interpolation=cv2.INTER_AREA)
+                    
+                    timestamp = frame_num / self.fps
+                    frames.append({
+                        "frame_num": frame_num,
+                        "timestamp": timestamp,
+                        "image": frame.copy()  # Copy để tránh reference
+                    })
+                    
+                    # Log progress mỗi 1000 frames
+                    if len(frames) % 1000 == 0:
+                        logger.info(f"Extracted {len(frames)} frames...")
 
-            frame_num += 1
-
-        cap.release()
+                frame_num += 1
+        except MemoryError as e:
+            logger.error(f"Out of memory while processing video. Try reducing target_fps or enabling resize.")
+            raise
+        finally:
+            cap.release()
 
         # Cập nhật FPS thực tế sau khi extract
         if target_fps and len(frames) > 0:

@@ -5,14 +5,35 @@ numpy>=1.23.0,<2.0.0
 Pillow>=10.0.0
 
 # OCR Engine
-paddlepaddle-gpu>=2.6.0
-paddleocr>=2.7.0
+# Lưu ý: PaddleOCR 3.x có xung đột với một số version PaddlePaddle
+# Khuyến nghị dùng PaddleOCR 2.7.0 để tránh lỗi version conflict
+paddleocr==2.7.0  # Version ổn định, tránh xung đột với PaddlePaddle
+# PaddlePaddle: Cài riêng tùy theo hệ thống
+# GPU: pip install paddlepaddle-gpu==2.6.0 (hoặc version có sẵn: 2.6.0, 2.6.1, 2.6.2)
+# CPU: pip install paddlepaddle==2.5.2
+# Nếu gặp lỗi version conflict, chạy: .\fix_paddleocr_version.ps1
 
 # VietOCR (optional, for Vietnamese)
 # Uncomment to use VietOCR:
 # vietocr>=0.3.0
 # torch>=1.9.0
 # torchvision>=0.10.0
+
+# Google Cloud Vision (optional, for high-quality OCR)
+# WARNING: Google Cloud Vision requires protobuf>=4.0.0, but paddlepaddle-gpu requires protobuf<=3.20.2 on Windows
+# This creates a dependency conflict. Solutions:
+# 1. Use separate virtual environments for PaddleOCR and Google Vision
+# 2. Use older google-cloud-vision version (may not work well)
+# 3. Use CPU-only paddlepaddle (paddlepaddle, not paddlepaddle-gpu) which may have different protobuf requirements
+# Uncomment to use Google Cloud Vision (at your own risk):
+# google-cloud-vision>=3.0.0
+# google-auth>=2.0.0
+# protobuf>=4.0.0  # This will conflict with paddlepaddle-gpu!
+
+# Google Gemini API (optional, for OCR using Gemini)
+# Uncomment to use Gemini:
+# google-generativeai>=0.3.0
+# python-dotenv>=1.0.0  # For loading .env file
 
 # Video processing
 ffmpeg-python>=0.2.0
@@ -29,3 +50,7 @@ scipy>=1.10.0
 # ASS file generation
 pysrt>=1.1.2
 
+# Speech-to-text (WhisperX) - optional for Audio -> word-level timestamps
+# Cần cài thêm torch phù hợp GPU/CPU nếu dùng whisperx
+whisperx>=3.7.0
+#

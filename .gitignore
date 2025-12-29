@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 venv/
+venv_google_vision/
 env/
 ENV/
 .venv
@@ -17,9 +18,9 @@ ENV/
 *~
 
 # Output files
-output/*.ass
-output/*.srt
-output/*.txt
+output/
+*.ass
+*.srt
 
 # Logs
 *.log
@@ -31,6 +32,8 @@ Thumbs.db
 
 # Config (nếu có sensitive data)
 # config.local.yaml
+.env  # Chứa API keys và credentials nhạy cảm
+google_credentials.json  # Google service account credentials (NHẠY CẢM!)
 
 # Test files
 .pytest_cache/
@@ -41,4 +44,14 @@ htmlcov/
 examples/*.mp4
 examples/*.avi
 examples/*.mkv
+video test/
+*.mp4
+*.avi
+*.mkv
+
+# Test files và test data
+image/
+lyrics/
+frame_marked_crop_coords.txt
+subtitle.ass
 
